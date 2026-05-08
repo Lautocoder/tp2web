@@ -1,5 +1,7 @@
 package ht.lafleur.tp2weblafleur.llm;
 
+import dev.langchain4j.service.TokenStream;
+
 public interface Assistant {
-    String chat(String question);
+    TokenStream chat(String question);
 }

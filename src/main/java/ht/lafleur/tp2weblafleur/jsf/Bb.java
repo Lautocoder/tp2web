@@ -1,9 +1,13 @@
 package ht.lafleur.tp2weblafleur.jsf;
 
+import dev.langchain4j.data.message.AiMessage;
+import dev.langchain4j.service.TokenStream;
 import ht.lafleur.tp2weblafleur.llm.LlmClientPourClaude;
 import jakarta.faces.application.FacesMessage;
 import jakarta.faces.context.FacesContext;
 import jakarta.faces.model.SelectItem;
+import jakarta.faces.push.Push;
+import jakarta.faces.push.PushContext;
 import jakarta.faces.view.ViewScoped;
 import jakarta.inject.Inject;
 import jakarta.inject.Named;
@@ -57,11 +61,17 @@ public class Bb implements Serializable {
     @Inject
     private LlmClientPourClaude llmClient;
 
+    @Inject
+    @Push(channel = "chat")
+    private PushContext webSocketPourChat;
+
     /**
      * Contexte JSF. Utilisé pour qu'un message d'erreur s'affiche dans le formulaire.
      */
     @Inject
     private FacesContext facesContext;
+
+
 
     /**
      * Obligatoire pour un bean CDI (classe gérée par CDI), s'il y a un autre constructeur.
@@ -134,10 +144,24 @@ public class Bb implements Serializable {
             // Invalide la liste pour changer le rôle système
             this.roleSystemeChangeable = false;
         }
-        this.reponse += this.llmClient.envoyerRequete(this.question);
+        // this.reponse += this.llmClient.envoyerRequete(this.question);
 
         // La conversation contient l'historique des questions-réponses depuis le début.
-        afficherConversation();
+        // afficherConversation();
+
+        TokenStream tokenStream = llmClient.envoyerRequete(this.question);
+        tokenStream
+                .onPartialResponse(tokens -> {
+                    webSocketPourChat.send(tokens);
+                })
+                .onCompleteResponse(response -> {
+                    AiMessage aiMessage = response.aiMessage();
+                    this.reponse = aiMessage.text();
+                    llmClient.addReponse(aiMessage);
+                    afficherConversation();
+                })
+                .onError(Throwable::printStackTrace)
+                .start();
         return null;
     }
 
