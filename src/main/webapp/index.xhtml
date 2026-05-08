@@ -9,8 +9,21 @@
     <h:outputScript name="js/script.js" target="head"/>
     <script>
         function socketListener(message) {
-            let zone = document.getElementById("form:conversation");
-            zone.value += message;
+            let zoneConversation = document.getElementById("form:conversation");
+            let zoneReponse = document.getElementById("form:reponse");
+
+            if (message.startsWith("[NEW_MSG]")) {
+                // Nouveau message : on ajoute l'entête utilisateur dans la conversation
+                let text = message.replace("[NEW_MSG] ", "\n\n");
+                zoneConversation.value += text;
+                zoneReponse.value = ""; // On vide la zone réponse pour le nouveau texte
+            } else {
+                // On accumule les tokens dans les deux zones
+                zoneConversation.value += message;
+                zoneReponse.value += message;
+            }
+
+            zoneConversation.scrollTop = zoneConversation.scrollHeight;
         }
     </script>
     <title>Conversation</title>
@@ -53,7 +66,7 @@
                         <h:inputTextarea id="question" value="#{bb.question}" title="Question"
                                          cols="50" rows="5"/>
                         <h:commandButton value="Envoyer la question" action="#{bb.envoyer}">
-                            <f:ajax execute="@form" render="conversationId"/>
+                            <f:ajax execute="@form" render="question"/>
                         </h:commandButton>
                         <h:panelGroup>
                             <h:outputText value="Réponse :"/>

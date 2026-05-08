@@ -144,10 +144,13 @@ public class Bb implements Serializable {
             // Invalide la liste pour changer le rôle système
             this.roleSystemeChangeable = false;
         }
-        // this.reponse += this.llmClient.envoyerRequete(this.question);
 
-        // La conversation contient l'historique des questions-réponses depuis le début.
-        // afficherConversation();
+        // 1. On prépare l'affichage de la question immédiatement dans l'historique
+        this.conversation.append("===== User:\n").append(question).append("\n===== Serveur:\n");
+        // On envoie un signal au socket pour dire qu'un nouveau message commence
+        webSocketPourChat.send("[NEW_MSG] ===== User:\n" + question + "\n===== Serveur:\n");
+
+        this.reponse = ""; // On vide la réponse précédente
 
         TokenStream tokenStream = llmClient.envoyerRequete(this.question);
         tokenStream
@@ -157,8 +160,9 @@ public class Bb implements Serializable {
                 .onCompleteResponse(response -> {
                     AiMessage aiMessage = response.aiMessage();
                     this.reponse = aiMessage.text();
+                    this.conversation.append(this.reponse).append("\n");
                     llmClient.addReponse(aiMessage);
-                    afficherConversation();
+                    //afficherConversation();
                 })
                 .onError(Throwable::printStackTrace)
                 .start();

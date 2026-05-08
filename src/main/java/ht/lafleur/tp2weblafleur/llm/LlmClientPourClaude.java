@@ -29,8 +29,6 @@ public class LlmClientPourClaude implements Serializable {
                 .apiKey(claudeKey)
                 .modelName("claude-sonnet-4-6")
                 .temperature(0.3)
-                //.logRequests(true)
-                //.logResponses(true)
                 .build();
 
         this.chatMemory = MessageWindowChatMemory.withMaxMessages(20);
